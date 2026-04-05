@@ -1,0 +1,87 @@
+===========================================================
+LIBRARY MANAGEMENT SYSTEM - SQL QUERIES COMPILATION
+===========================================================
+
+--- 1. DATABASE SCHEMA & SETUP ---
+
+CREATE DATABASE librarydb;
+USE librarydb;
+
+CREATE TABLE  books (
+    book_id INT PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    author VARCHAR(255) NOT NULL,
+    price DOUBLE NOT NULL,
+    quantity INT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE  users (
+    username VARCHAR(50) PRIMARY KEY,
+    password VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL,
+    role VARCHAR(10) DEFAULT 'user'
+);
+
+CREATE TABLE  borrowed_books (
+    borrow_id INT AUTO_INCREMENT PRIMARY KEY,
+    book_id INT,
+    book_name VARCHAR(255),
+    username VARCHAR(50),
+    borrow_date DATE,
+    return_date DATE DEFAULT NULL,
+    FOREIGN KEY (book_id) REFERENCES books(book_id) ON DELETE SET NULL,
+    FOREIGN KEY (username) REFERENCES users(username) ON DELETE CASCADE
+);
+
+--- 2. BOOK INVENTORY MANAGEMENT (ADMIN) ---
+
+-- Add Book:
+INSERT INTO books (book_id, title, author, price, quantity) VALUES (?, ?, ?, ?, ?);
+
+-- Delete Book:
+DELETE FROM books WHERE book_id=?;
+
+-- Update Book (Dynamic Column):
+UPDATE books SET [column_name]=? WHERE book_id=? OR LOWER(title)=LOWER(?) OR LOWER(author)=LOWER(?);
+
+-- Get Next Book ID:
+SELECT MAX(book_id) FROM books;
+
+-- View All Books:
+SELECT * FROM books;
+
+-- Search Books:
+SELECT * FROM books WHERE title LIKE ? OR author LIKE ? OR book_id=?;
+
+--- 3. BORROW & RETURN LOGIC ---
+
+-- Check Availability:
+SELECT title, quantity FROM books WHERE book_id=?;
+
+-- Borrow Book:
+UPDATE books SET quantity = quantity - 1 WHERE book_id=?;
+INSERT INTO borrowed_books (book_id, book_name, borrow_date, username) VALUES (?, ?, ?, ?);
+
+-- Return Book:
+SELECT borrow_id FROM borrowed_books WHERE book_id=? AND username=? AND return_date IS NULL;
+UPDATE borrowed_books SET return_date=? WHERE borrow_id=?;
+UPDATE books SET quantity = quantity + 1 WHERE book_id=?;
+
+-- View Borrow History (Admin):
+SELECT username, book_id, book_name, borrow_date, return_date FROM borrowed_books ORDER BY borrow_id ASC;
+
+-- View My Borrowed (User):
+SELECT book_id, book_name, borrow_date, return_date FROM borrowed_books WHERE username=? ORDER BY borrow_id ASC;
+
+--- 4. USER AUTHENTICATION & MANAGEMENT ---
+
+-- Register User:
+INSERT INTO users (username, password, email, role) VALUES (?, ?, ?, 'user');
+
+-- Login:
+SELECT role FROM users WHERE username=? AND password=?;
+
+-- View All Registered Users (Admin):
+SELECT username, email, role FROM users;
+
+===========================================================
