@@ -14,12 +14,17 @@ public class LibraryDB {
     }
 
     // -------------------- CONNECTION --------------------
+    private static String env(String name, String fallback) {
+        String value = System.getenv(name);
+        return value == null || value.isEmpty() ? fallback : value;
+    }
+
     public static Connection getConnection() {
     try {
         return DriverManager.getConnection(
-            "jdbc:mysql://localhost:3306/librarydb",
-            "root",
-            "*****"
+            env("DB_URL", "jdbc:mysql://localhost:3306/librarydb"),
+            env("DB_USER", "root"),
+            env("DB_PASSWORD", "")
         );
     } catch (Exception e) {
         System.out.println("Connection Failed: " + e.getMessage());
@@ -330,7 +335,7 @@ public static void searchBooksToTable(String keyword, DefaultTableModel model) {
          PreparedStatement pst = con.prepareStatement(sql)) {
 
         pst.setString(1, username);
-        pst.setString(2, password);
+        pst.setString(2, Passwords.hash(password));
         pst.setString(3, email);
 
         return pst.executeUpdate() > 0;
@@ -341,16 +346,32 @@ public static void searchBooksToTable(String keyword, DefaultTableModel model) {
     }
 }
 
+    // Accounts made before passwords were hashed are converted when they next sign in.
+    private static void replaceWithHash(Connection con, String username, String password) {
+        try (PreparedStatement ps = con.prepareStatement("UPDATE users SET password=? WHERE username=?")) {
+            ps.setString(1, Passwords.hash(password));
+            ps.setString(2, username);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            System.out.println("Could not update the stored password: " + e.getMessage());
+        }
+    }
+
     public static String login(String username, String password) {
         String role = null;
         try (Connection con = getConnection()) {
-            String sql = "SELECT role FROM users WHERE username=? AND password=?";
+            String sql = "SELECT password, role FROM users WHERE username=?";
             PreparedStatement pst = con.prepareStatement(sql);
             pst.setString(1, username);
-            pst.setString(2, password);
             ResultSet rs = pst.executeQuery();
 
-            if (rs.next()) role = rs.getString("role");
+            if (rs.next()) {
+                String stored = rs.getString("password");
+                if (Passwords.matches(password, stored)) {
+                    role = rs.getString("role");
+                    if (!Passwords.isHashed(stored)) replaceWithHash(con, username, password);
+                }
+            }
 
             rs.close();
             pst.close();

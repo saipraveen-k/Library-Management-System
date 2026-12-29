@@ -14,7 +14,8 @@ A Java Swing-based desktop application for managing library operations including
 
 ## 🚀 Setup
 1. **Database**: Run the provided SQL queries in your MySQL workbench to set up the tables.
-2. **Configuration**: Update the database credentials in `LibraryDB.java` (specifically the `getConnection()` method).
+2. **Configuration**: Set `DB_PASSWORD` to your MySQL password. `DB_USER` (default `root`) and `DB_URL` (default `jdbc:mysql://localhost:3306/librarydb`) are optional.
+   If your database is from an older version, first run `ALTER TABLE users MODIFY password VARCHAR(255) NOT NULL;`. Existing accounts keep working, and their passwords are hashed the next time they sign in.
 3. **Compilation**:
    ```bash
    javac -cp .;mysql-connector-j-9.6.0.jar *.java
