@@ -17,7 +17,7 @@ CREATE TABLE  books (
 
 CREATE TABLE  users (
     username VARCHAR(50) PRIMARY KEY,
-    password VARCHAR(50) NOT NULL,
+    password VARCHAR(255) NOT NULL,
     email VARCHAR(100) NOT NULL,
     role VARCHAR(10) DEFAULT 'user'
 );
@@ -79,7 +79,10 @@ SELECT book_id, book_name, borrow_date, return_date FROM borrowed_books WHERE us
 INSERT INTO users (username, password, email, role) VALUES (?, ?, ?, 'user');
 
 -- Login:
-SELECT role FROM users WHERE username=? AND password=?;
+SELECT password, role FROM users WHERE username=?;
+
+-- Databases made before passwords were hashed need a wider column:
+-- ALTER TABLE users MODIFY password VARCHAR(255) NOT NULL;
 
 -- View All Registered Users (Admin):
 SELECT username, email, role FROM users;
